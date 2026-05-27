@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Agent</title>
+    <style>
+        /* Basic styling — not the focus here */
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 20px; }
+        #chat-box { border: 1px solid #ccc; height: 300px; overflow-y: auto; padding: 10px; margin-bottom: 10px; border-radius: 8px; }
+        .user-msg { text-align: right; color: #0066cc; margin: 5px 0; }
+        .agent-msg { text-align: left; color: #333; margin: 5px 0; }
+        input { width: 75%; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 8px 16px; background: #0066cc; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h2>🤖 Simple AI Agent</h2>
+
+    <!-- Chat display area — messages appear here -->
+    <div id="chat-box"></div>
+
+    <!-- User input area -->
+    <input type="text" id="user-input" placeholder="Ask the agent something..." />
+    <button onclick="sendMessage()">Send</button>
+
+    <script>
+        // BACKEND URL — this is where our Spring Boot server is running
+        const BACKEND_URL = "http://localhost:8080/api/agent";
+
+        async function sendMessage() {
+            // Step 1: Read what the user typed
+            const input = document.getElementById("user-input");
+            const userText = input.value.trim();
+
+            // Don't send empty messages
+            if (!userText) return;
+
+            // Step 2: Show the user's message in the chat box
+            appendMessage("You", userText, "user-msg");
+            input.value = ""; // clear the input field
+
+            // Step 3: Show a "thinking..." placeholder while waiting for the agent
+            appendMessage("Agent", "Thinking...", "agent-msg");
+
+            // Step 4: Send the message to the Java backend using fetch()
+            // fetch() makes an HTTP request — here it's a POST request
+            // We send JSON: { "message": "user's text" }
+            const response = await fetch(BACKEND_URL, {
+                method: "POST",                          // HTTP method
+                headers: { "Content-Type": "application/json" }, // tell server we're sending JSON
+                body: JSON.stringify({ message: userText })       // convert JS object → JSON string
+            });
+
+            // Step 5: Parse the JSON response from the backend
+            // Backend returns: { "reply": "agent's answer" }
+            const data = await response.json();
+
+            // Step 6: Replace "Thinking..." with the actual agent reply
+            const chatBox = document.getElementById("chat-box");
+            chatBox.lastChild.textContent = "Agent: " + data.reply;
+
+            // Auto-scroll to the latest message
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        // Helper function to add a message bubble to the chat box
+        function appendMessage(sender, text, cssClass) {
+            const chatBox = document.getElementById("chat-box");
+            const div = document.createElement("div");   // create a new <div>
+            div.className = cssClass;                     // apply CSS class for styling
+            div.textContent = sender + ": " + text;      // set the text
+            chatBox.appendChild(div);                     // add it to the chat box
+            chatBox.scrollTop = chatBox.scrollHeight;     // scroll to bottom
+        }
+
+        // Allow pressing Enter key to send the message (instead of clicking button)
+        document.getElementById("user-input").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") sendMessage();
+        });
+    </script>
+
+</body>
+</html>
